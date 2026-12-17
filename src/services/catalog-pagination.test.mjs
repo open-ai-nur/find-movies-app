@@ -45,7 +45,7 @@ test("compares ratings and release or premiere dates across the two sources", as
   }
 });
 
-test("keeps all displayed cards ordered when TMDB sends a duplicate or an out-of-order page", async () => {
+test("keeps displayed cards in place and appends late high-ranking titles without duplicates", async () => {
   const firstMovies = Array.from({ length: 20 }, (_, i) => item("movie", i + 1, 100 - i));
   const secondMovies = [
     item("movie", 21, 65),
@@ -59,7 +59,7 @@ test("keeps all displayed cards ordered when TMDB sends a duplicate or an out-of
 
   const first = await readCatalogPage(load, "popularity.desc");
   const second = await readCatalogPage(load, "popularity.desc", first.cursor);
-  assert.deepEqual(second.results, [secondMovies[2], ...firstMovies, secondMovies[0], series]);
+  assert.deepEqual(second.results, [...firstMovies, secondMovies[2], secondMovies[0], series]);
   assert.equal(second.hasMore, false);
 });
 

@@ -36,29 +36,27 @@ export function createLocalTrendsClient(endpoint: string) {
   const db = new Databases(new Client().setEndpoint(endpoint).setProject(projectId));
 
   const getTrendingTitles = async (period: TrendingPeriod): Promise<TrendingTitle[]> => {
-    if (period === "all") {
-      const { documents } = await db.listDocuments<SearchDocument>(databaseId, metricsId, [
-        Query.orderDesc("count"),
-        Query.limit(10),
-      ]);
-      return documents.map(toTrendingTitle);
-    }
-
+    const all = period === "all";
     const cutoff = new Date(Date.now() - 86_400_000).toISOString();
-    const { documents } = await db.listDocuments<SearchDocument>(databaseId, logsId, [
-      Query.greaterThan("$createdAt", cutoff),
-      Query.greaterThan("movie_id", 0),
-      Query.orderDesc("$createdAt"),
-      Query.limit(500),
-    ]);
     const byTitle = new Map<string, TrendingTitle>();
-
-    for (const document of documents) {
-      const key = getMediaKey({ id: document.movie_id, mediaType: document.media_type ?? "movie" });
-      const title = byTitle.get(key);
-      if (title) title.count += 1;
-      else byTitle.set(key, { ...toTrendingTitle(document), count: 1 });
-    }
+    let cursor: string | undefined;
+    do {
+      const { documents } = await db.listDocuments<SearchDocument>(databaseId, all ? metricsId : logsId, [
+        ...(!all ? [Query.greaterThan("$createdAt", cutoff)] : []),
+        Query.greaterThan("movie_id", 0),
+        Query.orderDesc("$createdAt"),
+        Query.limit(500),
+        ...(cursor ? [Query.cursorAfter(cursor)] : []),
+      ]);
+      for (const document of documents) {
+        const key = getMediaKey({ id: document.movie_id, mediaType: document.media_type ?? "movie" });
+        const title = byTitle.get(key);
+        const count = all ? document.count ?? 0 : 1;
+        if (title) title.count += count;
+        else byTitle.set(key, { ...toTrendingTitle(document), count });
+      }
+      cursor = documents.length === 500 ? documents[499].$id : undefined;
+    } while (cursor);
 
     return [...byTitle.values()].sort((a, b) => b.count - a.count).slice(0, 10);
   };
@@ -72,7 +70,7 @@ export function createLocalTrendsClient(endpoint: string) {
     };
 
     const { documents } = await db.listDocuments<SearchDocument>(databaseId, metricsId, [
-      Query.equal("searchTerm", query),
+      Query.equal("movie_id", title.id),
       Query.limit(100),
     ]);
     const metric = documents.find((document) =>

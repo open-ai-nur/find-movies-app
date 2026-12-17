@@ -1,3 +1,4 @@
+import { useLanguage } from "../contexts/LanguageContext";
 import { useMovieContext } from "../contexts/MovieContext"
 import type { Movie } from "../types"
 
@@ -8,6 +9,7 @@ interface FavoriteButtonProps {
 }
 
 const FavoriteButton = ({ movie, className = "", variant = "card" }: FavoriteButtonProps) => {
+  const { t } = useLanguage();
   const { isFavorite, addToFavorites, removeFromFavorites } = useMovieContext();
   const favorite = isFavorite(movie);
 
@@ -20,7 +22,7 @@ const FavoriteButton = ({ movie, className = "", variant = "card" }: FavoriteBut
 
   return (
     <button type="button"
-      aria-label={favorite ? "Remove from favorites" : "Add to favorites"}
+      aria-label={favorite ? t.remove : t.add}
       aria-pressed={favorite}
       className={`
         ${variant === "card" ? "favorite-btn" : ""}

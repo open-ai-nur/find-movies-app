@@ -1,3 +1,4 @@
+import { useLanguage } from "../contexts/LanguageContext";
 import type { TrendingPeriod } from "../types";
 
 interface TrendingControlsProps {
@@ -5,15 +6,13 @@ interface TrendingControlsProps {
   onPeriodChange: (value: TrendingPeriod) => void;
 }
 
-const PERIOD_BUTTONS: { key: TrendingPeriod; label: string }[] = [
-  { key: "all", label: "All Time" },
-  { key: "daily", label: "Last 24h" },
-];
+const PERIOD_BUTTONS: TrendingPeriod[] = ["all", "daily"];
 
 const TrendingControls = ({ period, onPeriodChange }: TrendingControlsProps) => {
+  const { t } = useLanguage();
   return (
     <div className="flex gap-2">
-      {PERIOD_BUTTONS.map(({ key, label }) => (
+      {PERIOD_BUTTONS.map((key) => (
         <button type="button"
           key={key}
           onClick={() => onPeriodChange(key)}
@@ -24,7 +23,7 @@ const TrendingControls = ({ period, onPeriodChange }: TrendingControlsProps) => 
             }
           `}
         >
-          {label}
+          {t[key]}
         </button>
       ))}
     </div>

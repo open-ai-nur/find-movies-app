@@ -1,7 +1,14 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap");
-
+@import "@fontsource-variable/dm-sans/standard.css";
+@import "@fontsource-variable/dm-sans/standard-italic.css";
+@import "@fontsource/bebas-neue/latin-400.css";
 @import "tailwindcss";
+
+@font-face {
+  font-family: Manrope;
+  src: url("@fontsource-variable/manrope/files/manrope-cyrillic-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
 
 @theme {
   --color-primary: #030014;
@@ -13,7 +20,7 @@
 
   --color-dark-100: #0f0d23;
 
-  --font-dm-sans: DM Sans, sans-serif;
+  --font-sans: "DM Sans Variable", Manrope, sans-serif;
 
   --breakpoint-xs: 480px;
 
@@ -27,7 +34,7 @@
 
 @layer base {
   body {
-    font-family: "DM Sans", serif;
+    font-family: var(--font-sans);
     font-optical-sizing: auto;
     background: #030014;
   }
@@ -97,7 +104,7 @@
     }
 
     & input {
-      @apply w-full bg-transparent py-2 sm:pr-10 pl-10 text-base text-gray-200 placeholder-light-200 outline-hidden;
+      @apply w-full bg-transparent py-2 pl-10 not-placeholder-shown:pr-10 text-base text-gray-200 placeholder-light-200 outline-hidden;
       color-scheme: dark;
 
       &:is(:autofill, :-webkit-autofill) {
@@ -221,6 +228,24 @@
 .favorites {
   width: 100%;
   box-sizing: border-box;
+}
+
+.favorites .movie-card {
+  container-type: inline-size;
+}
+
+@container (width < 15rem) {
+  .favorites .movie-card .content {
+    row-gap: 0.25rem;
+  }
+
+  .favorites .movie-card .rating {
+    flex-basis: 100%;
+  }
+
+  .favorites .movie-card .rating + span {
+    display: none;
+  }
 }
 
 .favorites h2 {

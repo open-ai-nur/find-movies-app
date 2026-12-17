@@ -286,3 +286,77 @@ test("validates the movie with TMDB and records each event exactly once", async 
   assert.equal((await request(search)).status, 204);
   assert.equal(commits, 1);
 });
+
+test("preserves Cyrillic in JSON and localizes the same result by media type and ID", async (t) => {
+  t.mock.method(TablesDB.prototype, "createRow", async () => ({}));
+  t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(url.searchParams.get("query"), "Чернобыль");
+    const ru = url.searchParams.get("language") === "ru-RU";
+    return Response.json({ results: [{ id: 87108, media_type: "tv", name: ru ? "Чернобыль" : "Chernobyl" }] });
+  });
+  const response = await request({ method: "POST", path: "/search/multi",
+    bodyText: JSON.stringify({ query: "Чернобыль", page: "1", language: "en-US" }) });
+  assert.equal(response.body.results[0].name, "Chernobyl");
+  assert.equal(response.body.results[0].matched_title, "Чернобыль");
+});
+
+test("credits the most voted main title, including subtitles, in the existing metric", async (t) => {
+  t.mock.method(TablesDB.prototype, "createRow", async () => ({}));
+  t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(url.searchParams.get("language"), "ru-RU");
+    return Response.json({ results: [
+      { id: 1, media_type: "movie", title: "Слово пацана", vote_count: 3 },
+      { id: 2, media_type: "tv", name: "Слово пацана. Кровь на асфальте", vote_count: 239 },
+      { id: 3, media_type: "movie", title: "Слово пацана навсегда", vote_count: 1234 },
+    ] });
+  });
+  t.mock.method(TablesDB.prototype, "listRows", async ({ tableId, queries }) => {
+    if (tableId === "search_logs") return { rows: [] };
+    assert.match(queries[0], /movie_id/);
+    return { rows: [{ $id: "previous", movie_id: 2, media_type: "tv", searchTerm: "The Boy's Word" }] };
+  });
+  t.mock.method(TablesDB.prototype, "createTransaction", async () => ({ $id: "transaction" }));
+  t.mock.method(TablesDB.prototype, "updateTransaction", async () => ({}));
+  const writes = t.mock.method(TablesDB.prototype, "createOperations", async () => ({}));
+  await request({ ...search, bodyText: JSON.stringify({ eventId, query: "Слово пацана" }) });
+  const [log, metric] = writes.mock.calls[0].arguments[0].operations;
+  assert.equal(log.data.movie_id, 2);
+  assert.equal(metric.rowId, "previous");
+});
+
+test("combines historical counts across languages without mixing media types", async (t) => {
+  t.mock.method(TablesDB.prototype, "createRow", async () => ({}));
+  t.mock.method(TablesDB.prototype, "listRows", async () => ({ rows: [
+    { movie_id: 1, media_type: "tv", count: 2, searchTerm: "Чернобыль" },
+    { movie_id: 1, media_type: "tv", count: 3, searchTerm: "Chernobyl" },
+    { movie_id: 1, count: 4 },
+  ] }));
+  const result = await request({ method: "GET", path: "/trends", query: { period: "all", media: "all" } });
+  assert.deepEqual(result.body.movies.map(x => [x.media_type, x.count]), [["tv", 5], ["movie", 4]]);
+});
+
+test("uses English only for missing localized details", async (t) => {
+  t.mock.method(TablesDB.prototype, "createRow", async () => ({}));
+  t.mock.method(globalThis, "fetch", async (url) => Response.json(
+    url.searchParams.get("language") === "ru-RU"
+      ? { title: "Дюна", overview: "", poster_path: "/ru.jpg" }
+      : { title: "Dune", overview: "English description", poster_path: "/en.jpg" }
+  ));
+  const response = await request({ method: "GET", path: "/movie/42", query: { language: "ru-RU" } });
+  assert.deepEqual(response.body, { title: "Дюна", overview: "English description", poster_path: "/ru.jpg" });
+});
+
+test("accepts subtitle separators without matching arbitrary fragments", async () => {
+  const { bestMatch } = await import("./match.mjs");
+  const results = [
+    { id: 1, title: "Elena Undone", vote_count: 5000 },
+    { id: 2, title: "Undone", vote_count: 3 },
+    { id: 3, title: "Undone", vote_count: 424 },
+  ];
+  assert.equal(bestMatch("undone", results).id, 3);
+  assert.equal(bestMatch("Undo", results), undefined);
+  for (const separator of [". ", ": ", " — ", " - "]) {
+    const title = "The Boy's Word" + separator + "Blood on the Asphalt";
+    assert.equal(bestMatch("The Boy's Word", [{ id: 4, title }]).id, 4);
+  }
+});

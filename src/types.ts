@@ -1,5 +1,3 @@
-// ========== TMDB types ==========
-
 export type MediaType = "movie" | "tv";
 
 export interface MediaIdentity {
@@ -67,7 +65,6 @@ export interface TMDBResponse<T = Movie> {
   page: number;
 }
 
-// ========== Appwrite types ==========
 
 export interface TrendingTitle {
   $id: string;
@@ -77,18 +74,16 @@ export interface TrendingTitle {
   poster_url: string | null;
 }
 
-// ========== Sort options ==========
 
 export type SortOption = 'popularity.desc' | 'vote_average.desc' | 'primary_release_date.desc';
 
-// ========== Trending period ==========
 
 export type TrendingPeriod = 'all' | 'daily';
 
-// ========== Context types ==========
 
 export interface MovieContextValue {
   favorites: Movie[];
+  loadDetails: (media: MediaIdentity) => Promise<MediaDetails>;
   addToFavorites: (movie: Movie) => void;
   removeFromFavorites: (media: MediaIdentity) => void;
   isFavorite: (media: MediaIdentity) => boolean;

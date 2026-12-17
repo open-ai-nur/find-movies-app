@@ -28,39 +28,30 @@ export async function getTrends(db, { metrics, logs }, period, now, includeSerie
   ];
   const isVisible = (row) => row.movie_id > 0 && (includeSeries || mediaType(row) === "movie");
 
-  if (period === "all") {
-    const { rows } = await db.listRows({
-      ...metrics,
-      queries: [Query.greaterThan("movie_id", 0), ...mediaQueries, Query.orderDesc("count"), Query.limit(10)],
-    });
-    return rows.filter(isVisible).map((row, index) =>
-      publicTitle(row, `all-${mediaType(row)}-${row.movie_id}-${index}`, row.count));
-  }
-
-  const { rows } = await db.listRows({
-    ...logs,
-    queries: [
-      Query.greaterThan("$createdAt", new Date(now - day).toISOString()),
-      Query.greaterThan("movie_id", 0),
-      ...mediaQueries,
-      Query.orderDesc("$createdAt"),
-      Query.limit(500),
-    ],
-  });
   const titles = new Map();
-
-  for (const row of rows) {
-    if (!isVisible(row)) continue;
+  function add(row, count) {
+    if (!isVisible(row)) return;
     const key = `${mediaType(row)}-${row.movie_id}`;
     const title = titles.get(key);
-    if (title) {
-      title.count += 1;
-    } else {
-      titles.set(key, publicTitle(row, `daily-${key}`, 1));
-    }
+    if (title) title.count += count;
+    else titles.set(key, publicTitle(row, `${period}-${key}`, count));
   }
 
-  return [...titles.values()].sort((a, b) => b.count - a.count).slice(0, 10);
+  const all = period === "all";
+  const filters = all ? [] : [Query.greaterThan("$createdAt", new Date(now - day).toISOString())];
+  let cursor;
+  do {
+    const { rows } = await db.listRows({
+      ...(all ? metrics : logs),
+      queries: [...filters, Query.greaterThan("movie_id", 0), ...mediaQueries,
+        Query.orderDesc("$createdAt"), Query.limit(500), ...(cursor ? [Query.cursorAfter(cursor)] : [])],
+    });
+    for (const row of rows) add(row, all ? row.count : 1);
+    cursor = rows.length === 500 ? rows.at(-1).$id : null;
+  } while (cursor);
+
+  return [...titles.values()].sort((a, b) => b.count - a.count).slice(0, 10)
+    .map((item, index) => all ? { ...item, $id: `${item.$id}-${index}` } : item);
 }
 
 export async function saveSearch(db, { metrics, logs }, { query, eventId }, title) {
@@ -71,7 +62,7 @@ export async function saveSearch(db, { metrics, logs }, { query, eventId }, titl
     media_type: title.media_type,
     poster_url: `${posterBase}${posterFile.test(file) ? file : "null"}`,
   };
-  const metricId = createHash("sha256").update(JSON.stringify([query, title.media_type, title.id])).digest("hex").slice(0, 36);
+  const metricId = createHash("sha256").update(JSON.stringify([title.media_type, title.id])).digest("hex").slice(0, 36);
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const existingEvent = await db.listRows({ ...logs, queries: [Query.equal("$id", eventId), Query.limit(1)] });
@@ -79,7 +70,7 @@ export async function saveSearch(db, { metrics, logs }, { query, eventId }, titl
 
     const { rows } = await db.listRows({
       ...metrics,
-      queries: [Query.equal("searchTerm", query), Query.limit(100)],
+      queries: [Query.equal("movie_id", title.id), Query.limit(100)],
     });
     const metric = rows.find((row) => row.movie_id === title.id && mediaType(row) === title.media_type);
     const transaction = await db.createTransaction({ ttl: 60 });

@@ -1,3 +1,4 @@
+import { useLanguage } from "../contexts/LanguageContext";
 import type { SortOption } from "../types"
 import { SORT_OPTIONS } from "../services/tmdb-api"
 
@@ -7,15 +8,16 @@ interface SortControlsProps {
   disabled: boolean;
 }
 
-const SORT_BUTTONS: { key: SortOption; label: string }[] = [
-  { key: SORT_OPTIONS.POPULAR, label: "Popular" },
-  { key: SORT_OPTIONS.TOP_RATED, label: "Top Rated" },
-  { key: SORT_OPTIONS.NEWEST, label: "Newest" },
+const SORT_BUTTONS: { key: SortOption; label: "popular" | "rated" | "newest" }[] = [
+  { key: SORT_OPTIONS.POPULAR, label: "popular" },
+  { key: SORT_OPTIONS.TOP_RATED, label: "rated" },
+  { key: SORT_OPTIONS.NEWEST, label: "newest" },
 ];
 
 const SortControls = ({ sortBy, onSortChange, disabled }: SortControlsProps) => {
+  const { t } = useLanguage();
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       {SORT_BUTTONS.map(({ key, label }) => (
         <button type="button"
           key={key}
@@ -29,7 +31,7 @@ const SortControls = ({ sortBy, onSortChange, disabled }: SortControlsProps) => 
             ${disabled ? "opacity-40 pointer-events-none" : ""}
           `}
         >
-          {label}
+          {t[label]}
         </button>
       ))}
     </div>

@@ -1,6 +1,7 @@
-// contexts делает доступным состояние для всего-что что находится в этом контексте.
+import { useLanguage } from "./LanguageContext";
 
-import { createContext, useState, useContext, useEffect, type ReactNode } from "react";
+import { createContext, useCallback, useState, useContext, useEffect, type ReactNode } from "react";
+import { fetchMovieDetails } from "../services/tmdb-api";
 import { getMediaKey, type MediaIdentity, type Movie, type MovieContextValue } from "../types";
 
 const MovieContext = createContext<MovieContextValue | null>(null);
@@ -11,8 +12,8 @@ export const useMovieContext = (): MovieContextValue => {
   return ctx;
 };
 
-// Предоставляет состояние любому вложенному в него компоненту.
 export const MovieProvider = ({ children }: { children: ReactNode }) => {
+  const { locale } = useLanguage();
   const [favorites, setFavorites] = useState<Movie[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("favorites:v1") ?? "[]") as unknown;
@@ -25,6 +26,23 @@ export const MovieProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     localStorage.setItem("favorites:v1", JSON.stringify(favorites));
   }, [favorites]);
+
+  const loadDetails = useCallback(async (media: MediaIdentity) => {
+    const details = await fetchMovieDetails(media.id, media.mediaType, locale);
+    const key = getMediaKey(media);
+    setFavorites((prev) => {
+      const index = prev.findIndex((item) => getMediaKey(item) === key);
+      if (index < 0) return prev;
+      const saved = prev[index];
+      const count = details.vote_count ?? saved.vote_count;
+      if (saved.vote_count === count && saved.vote_average === details.vote_average) return prev;
+
+      const next = [...prev];
+      next[index] = { ...saved, vote_count: count, vote_average: details.vote_average };
+      return next;
+    });
+    return details;
+  }, [locale]);
 
   const addToFavorites = (movie: Movie) => {
     const key = getMediaKey(movie);
@@ -40,15 +58,14 @@ export const MovieProvider = ({ children }: { children: ReactNode }) => {
     return favorites.some((item) => getMediaKey(item) === key);
   };
 
-  // Определение какие значения value будут передаваться дочерним компонентам
   const value: MovieContextValue = {
     favorites,
+    loadDetails,
     addToFavorites,
     removeFromFavorites,
     isFavorite,
   };
 
-  // <BrowserRouter> <MovieProvider> <App/> <MovieProvider/> <BrowserRouter/>
   return (
     <MovieContext.Provider value={value}>{children}</MovieContext.Provider>
   );

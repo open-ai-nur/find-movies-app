@@ -16,10 +16,8 @@ export function isMediaPath(path) {
 
 export function getMediaUrl(path, query = {}, now) {
   const url = new URL(`${base}${path}`);
-  if (detailsPath.test(path)) {
-    url.searchParams.set("language", "en-US");
-    return url;
-  }
+  url.searchParams.set("language", query.language === "ru-RU" ? "ru-RU" : "en-US");
+  if (detailsPath.test(path)) return url;
 
   const page = query.page ?? "1";
   if (typeof page !== "string" || !/^[1-9]\d{0,2}$/.test(page) || Number(page) > 500) return null;
@@ -45,11 +43,65 @@ export function getMediaUrl(path, query = {}, now) {
   return url;
 }
 
-export async function fetchTmdb(url, token) {
+export function searchLanguage(query) {
+  return /\p{Script=Cyrillic}/u.test(query) ? "ru-RU" : "en-US";
+}
+
+function withFallback(item, english) {
+  if (!english) return item;
+  const merged = { ...item };
+  for (const field of ["name", "title", "overview", "tagline", "poster_path", "backdrop_path"]) {
+    if (!item[field] && english[field]) merged[field] = english[field];
+  }
+  return merged;
+}
+
+export async function getMedia(url, token) {
+  const language = url.searchParams.get("language");
+  const multi = url.pathname.endsWith("/search/multi");
+  const primary = new URL(url);
+  if (multi) primary.searchParams.set("language", searchLanguage(url.searchParams.get("query")));
+  const data = await fetchTmdb(primary, token);
+  if (multi && !Array.isArray(data?.results)) throw new Error("Invalid TMDB search response");
+  if (data.results) {
+    const results = multi ? data.results.filter(item => ["movie", "tv"].includes(item?.media_type)) : data.results;
+    const crossLanguage = primary.searchParams.get("language") !== language;
+    const needEnglish = language === "ru-RU" && results.some(item => !(item.title || item.name) || !item.poster_path);
+    if (!results.length || (!crossLanguage && !needEnglish)) return { ...data, results };
+    const other = new URL(url);
+    if (!crossLanguage) other.searchParams.set("language", "en-US");
+    const localized = await fetchTmdb(other, token).catch(() => null);
+    return { ...data, results: results.map(item => {
+      const alt = localized?.results?.find(x => x.id === item.id && x.media_type === item.media_type);
+      if (!crossLanguage) return withFallback(item, alt);
+      return { ...(alt ? withFallback(alt, item) : item), matched_title: item.title ?? item.name };
+    }) };
+  }
+  if (language !== "ru-RU" || (data.overview && data.poster_path && data.tagline && (data.name || data.title))) return data;
+  const english = new URL(url);
+  english.searchParams.set("language", "en-US");
+  return withFallback(data, await fetchTmdb(english, token).catch(() => null));
+}
+
+export async function fetchTmdb(url, token, timeout = 5000) {
   const response = await fetch(url, {
     headers: { accept: "application/json", authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(timeout),
   });
   if (!response.ok) throw new Error("TMDB request failed");
   return response.json();
+}
+
+const posters = new Map();
+
+export async function localizedPoster(title, language, token) {
+  const url = getMediaUrl(`/${title.media_type}/${title.movie_id}`, { language });
+  const cached = posters.get(url.href);
+  if (cached?.expires > Date.now()) return cached.poster;
+  const data = await fetchTmdb(url, token, 2000).catch(() => null);
+  if (!data) return title.poster_url;
+  const poster = data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : title.poster_url;
+  if (posters.size >= 100) posters.delete(posters.keys().next().value);
+  posters.set(url.href, { poster, expires: Date.now() + 3600000 });
+  return poster;
 }

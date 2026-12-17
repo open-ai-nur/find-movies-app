@@ -2,19 +2,17 @@ import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { Client, Query, TablesDB } from "node-appwrite";
 import { getTrends, saveSearch } from "./statistics.mjs";
-import { fetchTmdb, getMediaUrl, isMediaPath, normalizeSearchTerm } from "./tmdb.mjs";
+import { bestMatch } from "./match.mjs";
+import { localizedPoster, getMedia, searchLanguage, fetchTmdb, getMediaUrl, isMediaPath, normalizeSearchTerm } from "./tmdb.mjs";
 
 const minute = 60_000;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const comparableTitle = (value) => typeof value === "string"
-  ? value.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase()
-  : null;
-
-function parseSearch(body) {
+function parseSearch(body, event) {
   if (typeof body !== "string" || Buffer.byteLength(body) > 1024) return null;
 
   try {
     const payload = JSON.parse(body);
+    if (!event) return { query: payload?.query, language: payload?.language, page: payload?.page };
     if (typeof payload?.eventId !== "string" || !uuid.test(payload.eventId)) return null;
     const query = normalizeSearchTerm(payload.query);
     if (!query) return null;
@@ -45,7 +43,8 @@ export default async ({ req, res, error }) => {
   const scheduled = req.headers["x-appwrite-trigger"] === "schedule";
   const reading = req.method === "GET" && req.path === "/trends";
   const writing = req.method === "POST" && req.path === "/searches";
-  const catalogRequest = req.method === "GET" && isMediaPath(req.path);
+  const searchRequest = req.method === "POST" && req.path === "/search/multi";
+  const catalogRequest = searchRequest || (req.method === "GET" && isMediaPath(req.path));
   const now = Date.now();
 
   if (!scheduled && !reading && !writing && !catalogRequest) return res.json({ error: "Route not found" }, 404);
@@ -55,10 +54,11 @@ export default async ({ req, res, error }) => {
     return res.json({ error: "Invalid trend period" }, 400);
   }
 
-  const search = writing ? parseSearch(req.bodyText) : null;
+  const search = writing ? parseSearch(req.bodyText, true) : null;
   if (writing && !search) return res.json({ error: "Invalid search event" }, 400);
 
-  const mediaUrl = catalogRequest ? getMediaUrl(req.path, req.query, now) : null;
+  const params = searchRequest ? parseSearch(req.bodyText, false) : req.query;
+  const mediaUrl = catalogRequest && params !== null ? getMediaUrl(req.path, params, now) : null;
   if (catalogRequest && !mediaUrl) return res.json({ error: "Invalid catalog request" }, 400);
 
   const ip = req.headers["x-appwrite-client-ip"];
@@ -110,36 +110,26 @@ export default async ({ req, res, error }) => {
 
     if (reading) {
       const movies = await getTrends(db, tables, period, now, req.query?.media === "all");
+      const language = req.query?.language;
+      if (tmdbToken && (language === "en-US" || language === "ru-RU")) {
+        await Promise.all(movies.map(async (movie) => {
+          movie.poster_url = await localizedPoster(movie, language, tmdbToken);
+        }));
+      }
       return res.json({ movies }, 200);
     }
 
     if (mediaUrl) {
-      const data = await fetchTmdb(mediaUrl, tmdbToken);
-      if (req.path === "/search/multi") {
-        if (!Array.isArray(data?.results)) throw new Error("Invalid TMDB search response");
-        const results = data.results.filter((item) => item?.media_type === "movie" || item?.media_type === "tv");
-        return res.json({ ...data, results }, 200);
-      }
-      return res.json(data, 200);
+      return res.json(await getMedia(mediaUrl, tmdbToken), 200);
     }
 
-    const searchUrl = getMediaUrl("/search/multi", { query: search.query }, now);
+    const searchUrl = getMediaUrl("/search/multi", { query: search.query, language: searchLanguage(search.query) }, now);
     const data = await fetchTmdb(searchUrl, tmdbToken).catch((cause) => {
       error(`TMDB search attribution failed (${cause.code ?? cause.name})`);
       return null;
     });
     const results = Array.isArray(data?.results) ? data.results : [];
-    const title = comparableTitle(search.query);
-    const match = results.find((item) => {
-      if (!Number.isSafeInteger(item?.id) || item.id <= 0) return false;
-      if (item.media_type === "movie") {
-        return comparableTitle(item.title) === title || comparableTitle(item.original_title) === title;
-      }
-      if (item.media_type === "tv") {
-        return comparableTitle(item.name) === title || comparableTitle(item.original_name) === title;
-      }
-      return false;
-    });
+    const match = bestMatch(search.query, results.filter(item => ["movie", "tv"].includes(item?.media_type)));
     if (match) await saveSearch(db, tables, search, match);
     return res.empty();
   } catch (cause) {

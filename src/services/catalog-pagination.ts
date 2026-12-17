@@ -50,7 +50,6 @@ export async function readCatalogPage(load: LoadSourcePage, sortBy: SortOption, 
   }
 
   while (results.length < pageSize) {
-    // Both heads must be available before choosing the next item in the combined order.
     await Promise.all([refill(movie, "movie"), refill(tv, "tv")]);
     const nextMovie = movie.items[0];
     const nextSeries = tv.items[0];
@@ -66,8 +65,7 @@ export async function readCatalogPage(load: LoadSourcePage, sortBy: SortOption, 
     results.push(item);
   }
 
-  // TMDB can return a higher-ranked title on a later page.
-  const orderedResults = [...previousResults, ...results].sort(compare);
+  const orderedResults = [...previousResults, ...results.sort(compare)];
   const sources = { movie, tv };
   const cursor = { sources, results: orderedResults };
   const hasMore = Object.values(sources).some((source) => source.items.length > 0 || source.nextPage !== null);

@@ -18,27 +18,40 @@ function normalizeSeries<T extends { name: string; original_name?: string; first
   return { ...fields, title: name, original_title: original_name, release_date: first_air_date ?? "", mediaType: "tv" as const };
 }
 
-async function fetchMovieData<T>(path: string, failureMessage: string): Promise<T> {
+async function fetchMovieData<T>(path: string, failureMessage: string, payload?: Record<string, string>): Promise<T> {
   if (executeMovieFunction) {
-    const execution = await executeMovieFunction(path);
+    const execution = await executeMovieFunction(path, payload);
     if (execution.responseStatusCode === 200) return JSON.parse(execution.responseBody) as T;
-    if (execution.responseStatusCode === 429) throw new Error("Too many requests. Try again in a minute.");
+    if (execution.responseStatusCode === 429) throw new Error("rate_limit");
     throw new Error(failureMessage);
   }
 
   if (import.meta.env.DEV && import.meta.env.VITE_TMDB_API_KEY) {
-    const response = await fetch(`https://api.themoviedb.org/3${path}`, {
-      headers: { accept: "application/json", Authorization: `Bearer ${import.meta.env.VITE_TMDB_API_KEY}` },
-    });
-    if (response.ok) return await response.json() as T;
-    throw new Error(failureMessage);
+    const suffix = payload ? "?" + new URLSearchParams(payload) : "";
+    const { getMedia } = await import("../../functions/movie-trends/tmdb.mjs");
+    const url = new URL(`https://api.themoviedb.org/3${path}${suffix}`);
+    return await getMedia(url, import.meta.env.VITE_TMDB_API_KEY) as T;
   }
 
   throw new Error("Movie service is not configured");
 }
 
-export async function fetchMovieDetails(id: number, mediaType: MediaType = "movie"): Promise<MediaDetails> {
-  const path = `/${mediaType}/${id}?language=en-US`;
+const recentDetails = new Map<string, Promise<MediaDetails>>();
+
+export function fetchMovieDetails(id: number, mediaType: MediaType = "movie", locale = "en-US"): Promise<MediaDetails> {
+  const key = `${locale}:${mediaType}:${id}`;
+  const cached = recentDetails.get(key);
+  if (cached) return cached;
+
+  const request = requestMovieDetails(id, mediaType, locale);
+  recentDetails.set(key, request);
+  const expire = () => recentDetails.delete(key);
+  request.then(() => setTimeout(expire, 60_000), expire);
+  return request;
+}
+
+async function requestMovieDetails(id: number, mediaType: MediaType, locale: string): Promise<MediaDetails> {
+  const path = `/${mediaType}/${id}?language=${locale}`;
   if (mediaType === "tv") {
     const series = await fetchMovieData<TMDBSeries<SeriesDetails>>(path, "Failed to fetch series details");
     return normalizeSeries(series);
@@ -53,9 +66,9 @@ export const SORT_OPTIONS: Record<string, SortOption> = {
   NEWEST: "primary_release_date.desc",
 };
 
-export async function searchTitles(query: string, page: number): Promise<TMDBResponse> {
-  const params = new URLSearchParams({ page: String(page), query });
-  const data = await fetchMovieData<TMDBResponse<TMDBSearchResult>>(`/search/multi?${params}`, "Failed to search movies and TV series");
+export async function searchTitles(query: string, page: number, language: string): Promise<TMDBResponse> {
+  const params = { page: String(page), query, language };
+  const data = await fetchMovieData<TMDBResponse<TMDBSearchResult>>("/search/multi", "Failed to search movies and TV series", params);
   const results: Movie[] = [];
   for (const result of data.results) {
     if (result.media_type === "movie") results.push(result);
@@ -64,11 +77,12 @@ export async function searchTitles(query: string, page: number): Promise<TMDBRes
   return { ...data, results };
 }
 
-async function fetchCatalogSource(mediaType: MediaType, page: number, sortBy: SortOption) {
+async function fetchCatalogSource(mediaType: MediaType, page: number, sortBy: SortOption, language: string) {
   const releaseDate = mediaType === "tv" ? "first_air_date" : "primary_release_date";
   const newest = sortBy === SORT_OPTIONS.NEWEST;
   const params = new URLSearchParams({
     page: String(page),
+    language,
     sort_by: newest ? `${releaseDate}.desc` : sortBy,
   });
   if (sortBy === SORT_OPTIONS.TOP_RATED) params.set("vote_count.gte", "10000");
@@ -85,6 +99,6 @@ async function fetchCatalogSource(mediaType: MediaType, page: number, sortBy: So
   return fetchMovieData<TMDBResponse<CatalogItem>>(path, "Failed to load the movie catalog");
 }
 
-export function fetchCatalogPage(sortBy: SortOption, cursor?: CatalogCursor) {
-  return readCatalogPage(fetchCatalogSource, sortBy, cursor);
+export function fetchCatalogPage(sortBy: SortOption, language: string, cursor?: CatalogCursor) {
+  return readCatalogPage((type, page, sort) => fetchCatalogSource(type, page, sort, language), sortBy, cursor);
 }
