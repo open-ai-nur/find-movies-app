@@ -88,8 +88,8 @@
 ### 1. Клонировать репозиторий
 
 ```bash
-git clone https://github.com/r1v1an/React_19_JS_Find_Movie_DB_API.git
-cd React_19_JS_Find_Movie_DB_API
+git clone https://github.com/open-ai-nur/find-movies-app.git
+cd find-movies-app
 ```
 
 ### 2. Установить зависимости
@@ -160,7 +160,7 @@ npm run dev
 
 ### Function `movie-trends`
 
-1. В [Appwrite Console](https://cloud.appwrite.io/) добавьте Web-платформы для `localhost` и домена GitHub Pages, например `r1v1an.github.io`. Клиент использует регион Frankfurt (`fra`).
+1. В [Appwrite Console](https://cloud.appwrite.io/) добавьте Web-платформы для `localhost` и домена GitHub Pages, например `open-ai-nur.github.io`. Клиент использует регион Frankfurt (`fra`).
 2. Создайте функцию с ID `movie-trends`, рантаймом **Node.js 22**, точкой входа `index.mjs` и командой сборки `npm ci --omit=dev`. Задайте **Execute access → Any**, области `rows.read` и `rows.write` для ключа функции и расписание `0 * * * *` для очистки лимитера.
 3. Задайте переменные функции до её развёртывания.
 
@@ -183,7 +183,7 @@ npm run dev
 
 ## GitHub Pages
 
-В репозитории установите **Settings → Pages → Source → GitHub Actions**, а в переменных Actions задайте `APPWRITE_PROJECT_ID`. Workflow из `master` проверяет доступность `movie-trends`, собирает приложение с `npm run build -- --mode pages` и публикует его на [GitHub Pages](https://r1v1an.github.io/React_19_JS_Find_Movie_DB_API/).
+В репозитории установите **Settings → Pages → Source → GitHub Actions**, а в переменных Actions задайте `APPWRITE_PROJECT_ID`. Workflow из `master` проверяет доступность `movie-trends`, собирает приложение с `npm run build -- --mode pages` и публикует его на [GitHub Pages](https://open-ai-nur.github.io/find-movies-app/).
 
 Сборка `pages` использует путь репозитория для ресурсов и маршруты с `#`, чтобы прямой переход на Favorites и обновление страницы работали на статическом хостинге.
 
