@@ -57,14 +57,20 @@
 
 ## На смартфоне и планшете
 
+В первом ряду — главная страница и каталог «Лучшие», во втором — открытая карточка фильма «Крёстный отец». Нажмите на снимок, чтобы рассмотреть его в полном размере.
+
 <table>
   <tr>
-    <th width="39%">Смартфон · 430 × 932</th>
-    <th width="61%">Планшет · 912 × 1264</th>
+    <th width="40%">iPhone 16 Pro Max<br>440 × 956</th>
+    <th width="60%">iPad Pro 11″ (M5)<br>834 × 1210</th>
   </tr>
   <tr>
     <td valign="top"><a href="./screenshots/smartphone.png"><img src="./screenshots/smartphone.png" alt="Главная страница на русском языке с каруселью «Часто ищут» на смартфоне" width="100%"></a></td>
     <td valign="top"><a href="./screenshots/tablet.png"><img src="./screenshots/tablet.png" alt="Каталог «Лучшие» на планшете с тремя карточками в ряду" width="100%"></a></td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./screenshots/smartphone-details.png"><img src="./screenshots/smartphone-details.png" alt="Полное описание фильма «Крёстный отец» на iPhone 16 Pro Max" width="100%"></a></td>
+    <td valign="top"><a href="./screenshots/tablet-details.png"><img src="./screenshots/tablet-details.png" alt="Полное описание фильма «Крёстный отец» на iPad Pro 11″" width="100%"></a></td>
   </tr>
 </table>
 
