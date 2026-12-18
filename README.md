@@ -1,168 +1,131 @@
 # Find Movies App
 
-> React SPA для поиска фильмов и сериалов в TMDB и просмотра трендов на основе статистики Appwrite.
+[**Открыть приложение ↗**](https://open-ai-nur.github.io/find-movies-app/#/Home) · [Избранное](https://open-ai-nur.github.io/find-movies-app/#/favorites) · [Локальный запуск](#локальный-запуск) · [Настройка Appwrite](#настройка-appwrite)
 
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square)
-![React Router](https://img.shields.io/badge/React_Router-7-CA4245?logo=react-router&logoColor=white&style=flat-square)
-![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white&style=flat-square)
-![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white&style=flat-square)
-![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-4-38B2AC?logo=tailwind-css&logoColor=white&style=flat-square)
-![Appwrite](https://img.shields.io/badge/Appwrite_BaaS-F02E65?logo=appwrite&logoColor=white&style=flat-square)
-![ESLint](https://img.shields.io/badge/ESLint-9-4B32C3?logo=eslint&logoColor=white&style=flat-square)
+Ищите фильмы и сериалы на русском и английском, сравнивайте оценки зрителей и сохраняйте находки в избранное. На главной странице можно посмотреть, что чаще всего искали другие посетители за последние сутки или за всё время.
 
----
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white&style=flat-square)
+![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white&style=flat-square)
+![React Router 7](https://img.shields.io/badge/React_Router-7-CA4245?logo=react-router&logoColor=white&style=flat-square)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white&style=flat-square)
+![Vite 6](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white&style=flat-square)
+![Appwrite](https://img.shields.io/badge/Appwrite-BaaS-F02E65?logo=appwrite&logoColor=white&style=flat-square)
 
-## Скриншоты интерфейса
+[![Главная страница с каруселью частых запросов за 24 часа и строкой поиска](./screenshots/home.png)](https://open-ai-nur.github.io/find-movies-app/#/Home)
 
-**Главная страница**
-![Главная страница](./screenshots/home.png)
+## Поиск и каталог
 
-**Карточки фильмов**
-![Карточки фильмов](./screenshots/movieCards.png)
+Попробуйте найти «Чернобыль» по русскому названию или введите `Chernobyl`. Через секунду после окончания ввода приложение отправит запрос в TMDB и покажет фильмы и сериалы в общей выдаче. Переключатель **ru / en** меняет язык интерфейса и данных TMDB, сохраняя поисковый запрос. По умолчанию выбран английский.
 
-**Результаты поиска**
-![Результаты поиска](./screenshots/searchResults.png)
+| Поиск по запросу «Harry Potter» | Фильмы и сериалы в одном каталоге |
+| :---: | :---: |
+| [![Сериал и фильмы о Гарри Поттере в результатах поиска](./screenshots/searchResults.png)](./screenshots/searchResults.png) | [![Карточки фильмов и сериалов с рейтингом и числом голосов TMDB](./screenshots/movieCards.png)](./screenshots/movieCards.png) |
 
-**Избранное**
-![Избранное](./screenshots/favorites.png)
+Когда поле поиска пустое, доступны три режима каталога.
 
-**Созданные атрибуты для хранения в Appwrite (BaaS)**
-![Созданные атрибуты для хранения в Appwrite (BaaS)](./screenshots/appwritePanel.png)
+| Режим | Порядок | Минимум голосов TMDB |
+| --- | --- | ---: |
+| Популярные · Popular | По популярности в TMDB | Без порога |
+| Лучшие · Top Rated | По средней оценке | 10 000 |
+| Новинки · Newest | Сначала недавние премьеры фильмов и сериалов | 100 |
 
-**Собранная статистика поисковых запросов в Appwrite**
-![Собранная статистика поисковых запросов в Appwrite](./screenshots/appwriteDB.png)
+Каталог объединяет две выдачи TMDB и загружает до 20 новых карточек за раз. Когда до конца сетки остаётся 800 пикселей, приложение запрашивает следующую порцию. Уже показанные карточки сохраняют свои места.
 
----
+## Карточки и избранное
 
-## О проекте
+Откройте карточку из каталога, поиска или карусели, чтобы посмотреть описание, жанры и оценки TMDB. Для фильмов доступны продолжительность, бюджет и сборы, для сериалов — статус, число сезонов и серий.
 
-**Find Movies App** — одностраничное приложение (SPA) на React 19 и TypeScript 7 для поиска и сохранения любимых фильмов и сериалов. Данные о фильмах и сериалах загружаются из **TMDB API**, статистика хранится в **Appwrite**, избранное — в браузере.
+![Избранное с отмеченными сердечком фильмами и сериалами](./screenshots/favorites.png)
 
-Проект создан для демонстрации реальных паттернов фронтенд-разработки: интеграция с REST API, глобальное управление состоянием, постоянное хранилище данных, бесконечная пагинация, оптимизация производительности.
+Сердечко добавляет карточку в конец списка. Избранное и выбранный язык хранятся в `localStorage` текущего браузера. По мере прокрутки приложение обновляет рейтинг и число голосов видимых карточек. При переходах между страницами каждая сохраняет свою позицию прокрутки.
 
----
+## Как формируется «Часто ищут»
 
-## Реализованный функционал
+Карусель показывает до десяти фильмов и сериалов по числу подтверждённых поисков в приложении. В режиме **За всё время** приложение суммирует накопленные счётчики. В режиме **За 24 часа** оно учитывает все события за последние сутки. Результаты каждого периода кешируются в `sessionStorage` на пять минут.
 
-- **Поиск фильмов и сериалов** в одном поле с задержкой запроса в одну секунду. Карточка сериала показывает его описание, статус, число сезонов и серий.
-- **Общий каталог фильмов и сериалов** с режимами Popular (по умолчанию), Top Rated (≥10 000 голосов для обоих типов) и Newest (по дате выхода фильма или премьеры сериала, ≥100 голосов)
-- **Бесконечная пагинация** — подгрузка следующих страниц через `IntersectionObserver` при прокрутке до конца списка
-- **Избранное (Favorites)** — фильмы и сериалы сохраняются в `localStorage` и остаются доступны после перезагрузки
-- **Улучшенный UX карточек** — активная кнопка ❤️ видна всегда, неактивная 🤍 появляется при наведении (Tailwind `group/group-hover`)
-- **Тренды фильмов и сериалов** в двух режимах через `TrendingControls`:
-  - **All Time** — агрегированный счётчик поисковых запросов в Appwrite (коллекция `metrics`)
-  - **Last 24h** — группировка по типу и ID TMDB на сервере по 500 последним совпавшим поискам за 24 часа
-- **Бегущая строка (Ticker)** автоматически прокручивается по кругу в одном направлении на всех экранах.
-- **Состояния загрузки и ошибок** — спиннер во время запроса, осмысленные сообщения об ошибках
-- **Защита от null** — фолбэк на `/No-Poster.png` при отсутствии постера
-- **Статистика через Appwrite Function** — функция проверяет запрос, ограничивает частоту и возвращает только данные для отображения топа
+1. Приложение передаёт поисковую фразу в Appwrite Function `movie-trends` в формате JSON. Функция запрашивает TMDB с учётом алфавита запроса.
+2. Для статистики [алгоритм сопоставления](./functions/movie-trends/match.mjs) проверяет полное название и основную часть перед подзаголовком, включая оригинальное название. Среди подходящих результатов первой страницы он выбирает произведение с наибольшим числом голосов TMDB.
+3. Функция повторно проверяет совпадение на сервере. Если оно подтверждено, [одна транзакция](./functions/movie-trends/statistics.mjs) записывает событие и увеличивает счётчик. Запросы без совпадений в журнал не попадают.
 
----
+Например, для «Слово пацана» подходит «Слово пацана. Кровь на асфальте». Для `Undone` одного совпавшего слова в конце `Elena Undone` недостаточно. Запросы на разных языках объединяются по типу произведения и TMDB ID.
 
-## Технологический стек
+| Схема базы Appwrite | Счётчики поисков |
+| :---: | :---: |
+| [![Таблицы metrics, search_logs и rate_limits в Appwrite TablesDB](./screenshots/appwritePanel.png)](./screenshots/appwritePanel.png) | [![Строки metrics, отсортированные по числу поисков](./screenshots/appwriteDB.png)](./screenshots/appwriteDB.png) |
 
-| Категория | Технология |
-|-----------|-----------|
-| **Framework** | React 19.1 |
-| **Язык** | TypeScript 7 |
-| **Сборка** | Vite 6.3 |
-| **Роутинг** | React Router DOM 7 |
-| **Стейт-менеджмент** | React Context API |
-| **Стили** | Tailwind CSS 4 (через `@tailwindcss/vite`) |
-| **REST API** | TMDB API (`/discover/movie`, `/discover/tv`, `/search/multi`, `/movie/{id}`, `/tv/{id}`) |
-| **BaaS** | Appwrite SDK 18 |
-| **Утилиты** | react-use (debounce), react-doctor |
-| **Линтер** | ESLint 9 (flat config) |
-| **Хранилище браузера** | localStorage |
+## Где искать код
 
----
+| Задача | Файлы |
+| --- | --- |
+| Поиск и подгрузка каталога | [Home.tsx](./src/pages/Home.tsx) · [catalog-pagination.ts](./src/services/catalog-pagination.ts) |
+| Карточки и подробности | [MovieCard.tsx](./src/components/MovieCard.tsx) · [MovieDetailsModal.tsx](./src/components/MovieDetailsModal.tsx) |
+| Избранное и язык интерфейса | [MovieContext.tsx](./src/contexts/MovieContext.tsx) · [LanguageContext.tsx](./src/contexts/LanguageContext.tsx) · [Словари](./src/locales) |
+| Карусель и статистика | [Trending.tsx](./src/components/Trending.tsx) · [appwrite-api.ts](./src/services/appwrite-api.ts) · [Серверная функция](./functions/movie-trends) |
 
-## Установка и запуск
+## Локальный запуск
 
-### Требования
-
-- [Node.js](https://nodejs.org/) 22.12+
-- [TMDB API ключ](https://developer.themoviedb.org/reference/getting-started) (бесплатная регистрация)
-- Проект Appwrite Cloud для трендов. Каталог и избранное доступны без настройки Appwrite.
-
-### 1. Клонировать репозиторий
+Для разработки подойдёт Node.js 24 с npm. Для каталога, поиска и избранного достаточно [TMDB API Read Access Token](https://developer.themoviedb.org/reference/getting-started). Для карусели потребуется Appwrite.
 
 ```bash
 git clone https://github.com/open-ai-nur/find-movies-app.git
 cd find-movies-app
+npm ci
 ```
 
-### 2. Установить зависимости
+Создайте в корне проекта файл `.env.local` по [шаблону](./.env.example). Выберите один из двух вариантов.
 
-```bash
-npm install
+**Локальная разработка с прямым доступом к TMDB**
 
+```dotenv
+VITE_TMDB_API_KEY=your_tmdb_read_access_token
 ```
 
-### 3. Настроить переменные окружения
+**Полная версия с развёрнутой Appwrite Function**
 
-Создай файл `.env.local` в корне проекта:
-
-```env
-VITE_TMDB_API_KEY=YOUR_tmdb_bearer_token
-VITE_APPWRITE_PROJECT_ID=YOUR_appwrite_project_id
+```dotenv
+VITE_APPWRITE_PROJECT_ID=your_project_id
 VITE_APPWRITE_TRENDS_FUNCTION_ID=movie-trends
 ```
 
-`.env.local` исключён из Git. `VITE_TMDB_API_KEY` используется только локальным Vite без Appwrite Function. Публичный сайт получает данные каталога из функции, где хранятся токен TMDB и секрет лимитера.
+Запустите `npm run dev` и откройте [localhost:3000](http://localhost:3000/). После изменения переменных окружения перезапустите Vite.
 
-Шаблон доступен в файле `.env.example`.
+В режиме разработки браузер имеет доступ к переменным `VITE_*`. Для публичной версии храните токен TMDB и секрет ограничения запросов только в настройках функции. Файл `.env.local` исключён из Git.
 
-До развёртывания функции локальный сервер Vite может работать с существующими коллекциями Appwrite. Оставьте `VITE_APPWRITE_TRENDS_FUNCTION_ID` пустой и заполните `VITE_APPWRITE_DATABASE_ID`, `VITE_APPWRITE_COLLECTION_ID` и `VITE_APPWRITE_COLLECTION_LOGS_ID`. Для этого режима нужны права чтения и записи в тестовые коллекции. Для production-сборки укажите ID развёрнутой функции.
+<details>
+<summary>Локальная разработка с тестовыми коллекциями Appwrite</summary>
 
-### 4. Запустить дев-сервер
+Для прямой работы с тестовой базой оставьте `VITE_APPWRITE_TRENDS_FUNCTION_ID` пустым. Помимо локального токена TMDB укажите `VITE_APPWRITE_PROJECT_ID`, `VITE_APPWRITE_DATABASE_ID`, `VITE_APPWRITE_COLLECTION_ID` и `VITE_APPWRITE_COLLECTION_LOGS_ID`. Этому режиму нужен доступ на чтение и запись в тестовые коллекции.
 
-```bash
-npm run dev
-```
+</details>
 
-Приложение будет доступно по адресу **http://localhost:3000**
+## Настройка Appwrite
 
----
+В публичной версии браузер обращается к [функции movie-trends](./functions/movie-trends/index.mjs). Она загружает данные из TMDB, проверяет события поиска и читает статистику из закрытых таблиц Appwrite TablesDB.
 
-## Настройка трендов в Appwrite
+<details>
+<summary>Создание таблиц, настройка доступа и развёртывание функции</summary>
 
-В одной базе TablesDB нужны три таблицы. Уже созданные `metrics` и `search_logs` доступны через TablesDB по тем же ID.
+### База данных
 
-### `metrics`
+Создайте три закрытые таблицы в одной базе. В `metrics` и `search_logs` добавьте общие поля.
 
-Для агрегации трендов «All Time». Счётчик объединяет запросы на разных языках по типу произведения и TMDB ID.
+| Поле | Тип | Назначение |
+| --- | --- | --- |
+| `searchTerm` | String, 1000, обязательное | Поисковая фраза |
+| `movie_id` | Integer, обязательное | TMDB ID фильма или сериала |
+| `media_type` | Enum, необязательное | `movie` или `tv`. Старые записи без типа считаются фильмами |
+| `poster_url` | String, обязательное | Адрес постера |
 
-| Атрибут | Тип | Required | Примечания |
-|---------|-----|----------|-----------|
-| `searchTerm` | String | ✅ | Size: 1000 |
-| `count` | Integer | ❌ | Min: -9.22e+18, Max: 9.22e+18 |
-| `movie_id` | Integer | ✅ | ID фильма или сериала в TMDB |
-| `media_type` | Enum | ❌ | `movie`, `tv`. Старые записи без типа считаются фильмами. |
-| `poster_url` | String | ✅ | — |
+- В `metrics` добавьте целочисленный столбец `count` и индекс Key по `movie_id`.
+- В `search_logs` функция использует идентификатор события как ID строки для защиты от повторной записи.
+- В `rate_limits` нужен обязательный столбец `count` типа Integer. С одного IP за минуту доступно до 60 запросов каталога, поиска и деталей, а также до 30 запросов трендов и записи статистики суммарно.
 
-Для поиска счётчика по `movie_id` добавьте индекс типа Key.
+### Функция movie-trends
 
-### `search_logs`
-
-Журнал запросов с подтверждённым совпадением фильма или сериала. «Last 24h» использует события с положительным `movie_id`.
-
-| Атрибут | Тип | Required | Примечания |
-|---------|-----|----------|-----------|
-| `searchTerm` | String | ✅ | Size: 1000 |
-| `movie_id` | Integer | ✅ | ID фильма или сериала в TMDB |
-| `media_type` | Enum | ❌ | `movie`, `tv`. Старые записи без типа считаются фильмами. |
-| `poster_url` | String | ✅ | — |
-
-### `rate_limits`
-
-Создайте обязательный атрибут `count` типа Integer. За минуту функция принимает до 60 запросов каталога и 30 запросов трендов и статистики с одного IP. Записи лимитера старше двух часов удаляются по расписанию. В идентификаторе записи хранится HMAC адреса и номера минуты.
-
-### Function `movie-trends`
-
-1. В [Appwrite Console](https://cloud.appwrite.io/) добавьте Web-платформы для `localhost` и домена GitHub Pages, например `open-ai-nur.github.io`. Клиент использует регион Frankfurt (`fra`).
-2. Создайте функцию с ID `movie-trends`, рантаймом **Node.js 22**, точкой входа `index.mjs` и командой сборки `npm ci --omit=dev`. Задайте **Execute access → Any**, области `rows.read` и `rows.write` для ключа функции и расписание `0 * * * *` для очистки лимитера.
-3. Задайте переменные функции до её развёртывания.
+1. В [Appwrite Console](https://cloud.appwrite.io/) добавьте веб-платформы для `localhost` и своего домена GitHub Pages. В [клиенте](./src/services/appwrite-functions.ts) указан регион Frankfurt (`fra`).
+2. Создайте функцию `movie-trends` с Node.js 22, точкой входа `index.mjs` и командой сборки `npm ci --omit=dev`. Установите доступ к выполнению **Any** и разрешения ключа функции `rows.read` и `rows.write`.
+3. Установите расписание `0 * * * *` для ежечасной очистки записей лимитера старше двух часов.
+4. Задайте переменные окружения функции.
 
 | Переменная | Значение |
 | --- | --- |
@@ -171,80 +134,36 @@ npm run dev
 | `SEARCH_LOGS_TABLE_ID` | ID таблицы `search_logs` |
 | `RATE_LIMIT_TABLE_ID` | ID таблицы `rate_limits` |
 | `RATE_LIMIT_SECRET` | Случайный секрет длиной от 32 символов |
-| `TMDB_READ_ACCESS_TOKEN` | Токен API Read Access TMDB для каталога, поиска и детальной карточки |
+| `TMDB_READ_ACCESS_TOKEN` | Токен чтения TMDB API |
 
-4. Загрузите [архив функции](https://appwrite.io/docs/products/functions/deploy-manually) из `functions/movie-trends`. Следующая команда запускается из корня репозитория.
+Соберите архив из корня репозитория.
 
-   ```bash
-   tar -czf movie-trends.tar.gz -C functions/movie-trends index.mjs statistics.mjs tmdb.mjs match.mjs package.json package-lock.json
-   ```
-
-5. Активируйте развёртывание, заполните `VITE_APPWRITE_PROJECT_ID` и `VITE_APPWRITE_TRENDS_FUNCTION_ID`, перезапустите Vite и проверьте оба периода трендов и новую запись поиска. После перехода всех клиентов на функцию уберите гостевые права на все три коллекции и проверьте права отдельных документов, если включена защита на уровне документов. Для новой установки создавайте коллекции закрытыми с самого начала.
-
-## GitHub Pages
-
-В репозитории установите **Settings → Pages → Source → GitHub Actions**, а в переменных Actions задайте `APPWRITE_PROJECT_ID`. Workflow из `master` проверяет доступность `movie-trends`, собирает приложение с `npm run build -- --mode pages` и публикует его на [GitHub Pages](https://open-ai-nur.github.io/find-movies-app/).
-
-Сборка `pages` использует путь репозитория для ресурсов и маршруты с `#`, чтобы прямой переход на Favorites и обновление страницы работали на статическом хостинге.
-
----
-
-## Структура проекта
-
-```
-src/
-├── App.tsx                      # Корневой компонент + роутинг
-├── main.tsx                     # Точка входа
-├── types.ts                     # Единый источник типов
-├── vite-env.d.ts                # Типы Vite env
-│
-├── components/                  # UI-компоненты (11 шт.)
-│   ├── BackToTop.tsx            # Кнопка "наверх"
-│   ├── CloseButton.tsx          # Кнопка закрытия модалки
-│   ├── FavoriteButton.tsx       # Добавление в избранное
-│   ├── MovieCard.tsx            # Карточка фильма
-│   ├── MovieDetailsModal.tsx    # Модалка с деталями
-│   ├── NavBar.tsx               # Навигация
-│   ├── Search.tsx               # Поле поиска
-│   ├── SortControls.tsx         # Сортировка (Popular / Top Rated / Newest)
-│   ├── Spinner.tsx              # Индикатор загрузки
-│   ├── Trending.tsx             # Блок трендов с ticker-лентой
-│   └── TrendingControls.tsx     # Переключатель периода трендов
-│
-├── contexts/
-│   └── MovieContext.tsx         # React Context для избранного
-│
-├── pages/
-│   ├── Home.tsx                 # Главная (поиск, пагинация, тренды)
-│   └── Favorites.tsx            # Страница избранного
-│
-└── services/
-    ├── tmdb-api.ts              # TMDB API (fetchMovies, fetchMovieDetails)
-    └── appwrite-api.ts          # Вызовы Appwrite Function
+```bash
+tar -czf movie-trends.tar.gz -C functions/movie-trends index.mjs statistics.mjs tmdb.mjs match.mjs package.json package-lock.json
 ```
 
----
+[Загрузите архив в Appwrite](https://appwrite.io/docs/products/functions/deploy-manually), активируйте версию и укажите идентификаторы проекта и функции в `.env.local`. Проверьте оба периода карусели и убедитесь, что у гостей нет прямого доступа к таблицам и отдельным строкам.
 
-## Ключевые технические решения
+</details>
 
-- **TypeScript-first архитектура** — строгая типизация API-контрактов в `src/types.ts`: `Movie`, `MovieDetails`, `TrendingTitle`, `SortOption`, `TrendingPeriod`, `MovieContextValue`. Все сервисы и UI импортируют типы из одного источника, что исключает расхождение контрактов
-- **RU / EN** меняет язык интерфейса и данных TMDB. По умолчанию выбран английский, выбор сохраняется в `localStorage`. Клиент отправляет поиск в Appwrite как JSON через `POST /search/multi`. Кириллические запросы ищутся в русской локали, а карточки отображаются на выбранном языке при наличии перевода.
-- **Запись статистики** учитывает полное или основное название перед подзаголовком, включая оригинальное. Среди совпадений на первой странице TMDB выбирается вариант с наибольшим числом голосов. Для такого фильма или сериала Appwrite Function записывает событие в `search_logs` и обновляет счётчик в той же транзакции. Идентификатор события защищает от повторного учёта.
-- **Чтение статистики** возвращает ID, тип, постер и число поисков. Запрос `/trends?period=all&media=all` включает фильмы и сериалы. Журнал запросов остаётся в закрытой коллекции.
-- **Server-side фильтрация** — параметры `vote_count.gte` и `primary_release_date.lte` отдаются TMDB API, а не вычисляются на клиенте: для Top Rated — порог 10 000 голосов, для Newest — только вышедшие релизы с ≥100 голосами
-- **IntersectionObserver + useRef** — бесконечная пагинация без сторонних библиотек; флаг `isLoading` предотвращает множественные запросы
-- **Пагинация каталога** объединяет отсортированные ответы TMDB для фильмов и сериалов. Следующие страницы каждого типа загружаются по мере расходования его результатов.
-- **Дедупликация через Map** учитывает тип результата и ID TMDB. Избранное использует ту же пару, поэтому фильм и сериал с одинаковым ID сохраняются отдельно.
-- **useDebounce из react-use** — отложенный поисковый запрос на 1 секунду вместо ручного `setTimeout` (проверенное решение + встроенная очистка таймера)
-- **Избранное** восстанавливается из `localStorage` при инициализации React Context. Записи без типа загружаются как фильмы.
-- **Разделение ответственности (SoC)** — логика API вынесена в `src/services/`, компоненты остаются чистыми; два сервиса (TMDB и Appwrite) не зависят друг от друга, оба импортируют только `types.ts`
-- **CSS `@keyframes` вместо JS-скролла** — анимация бегущей строки трендов выполняется на compositor-потоке, а дублирование элементов обеспечивает бесшовную петлю
-- **Tailwind group/group-hover** — управление видимостью кнопки лайка без единой строки кастомного CSS: неактивная иконка появляется только при наведении на карточку
+## Проверки и публикация
 
----
+Установите зависимости функции и запустите проверки из корня проекта.
+
+```bash
+npm ci --prefix functions/movie-trends
+node --test functions/movie-trends/index.test.mjs src/services/catalog-pagination.test.mjs
+npm run lint
+npx tsc --noEmit -p tsconfig.app.json
+npm run build -- --mode pages
+```
+
+[GitHub Actions](./.github/workflows/pages.yml) при пуше в `master` проверяет доступность каталога и обоих периодов трендов, затем собирает и публикует приложение. Для своего репозитория выберите **Settings → Pages → Source → GitHub Actions** и добавьте переменную Actions `APPWRITE_PROJECT_ID`.
+
+Локально работает `BrowserRouter`, а на GitHub Pages — `HashRouter`. Поэтому [прямую ссылку на избранное](https://open-ai-nur.github.io/find-movies-app/#/favorites) можно открыть и обновить на статическом хостинге.
 
 ## Контакты
 
-Если есть вопросы или хотите сотрудничать — пишите!
+[AinurSirazhev@gmail.com](mailto:AinurSirazhev@gmail.com)
 
-AinurSirazhev@gmail.com
+Данные о фильмах, сериалах и постеры предоставляет [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB.
